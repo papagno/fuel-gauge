@@ -41,11 +41,23 @@ struct MenuBarLabel: View {
         .padding(.horizontal, 1)
         .frame(height: 18)
 
-        let renderer = ImageRenderer(content: content)
-        renderer.scale = NSScreen.main?.backingScaleFactor ?? 2
-        guard let cg = renderer.cgImage else { return NSImage() }
-        let image = NSImage(cgImage: cg, size: NSSize(width: CGFloat(cg.width) / renderer.scale,
-                                                      height: CGFloat(cg.height) / renderer.scale))
+        // Measure first, then pad to whole points so no bitmap ends up resampled at half-point offsets.
+        let measured = ImageRenderer(content: content)
+        measured.scale = 2
+        guard let probe = measured.cgImage else { return NSImage() }
+        let size = NSSize(width: (CGFloat(probe.width) / 2).rounded(.up), height: 18)
+        let sized = content.frame(width: size.width, height: size.height)
+
+        // One bitmap per scale: AppKit picks the matching one for whichever screen shows the menu bar.
+        let image = NSImage(size: size)
+        for scale in [1.0, 2.0, 3.0] {
+            let renderer = ImageRenderer(content: sized)
+            renderer.scale = scale
+            guard let cg = renderer.cgImage else { continue }
+            let rep = NSBitmapImageRep(cgImage: cg)
+            rep.size = size
+            image.addRepresentation(rep)
+        }
         image.isTemplate = true
         return image
     }
