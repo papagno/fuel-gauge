@@ -11,6 +11,8 @@ struct MenuBarItem {
 struct MenuBarLabel: View {
     let items: [MenuBarItem]
 
+    static let digitHeight = NSFont.systemFont(ofSize: 12, weight: .medium).capHeight.rounded()
+
     var body: some View {
         Image(nsImage: render())
     }
@@ -20,16 +22,18 @@ struct MenuBarLabel: View {
             ForEach(items, id: \.id) { item in
                 HStack(spacing: 3) {
                     ProviderIcon(providerID: item.id).frame(width: 14, height: 14)
-                    if item.percents.count > 1 {
-                        // Session on top, weekly below.
-                        VStack(alignment: .trailing, spacing: -1) {
-                            ForEach(Array(item.percents.enumerated()), id: \.offset) { _, p in
-                                Text(p).font(.system(size: 8.5, weight: .semibold)).monospacedDigit()
+                    // Session, then weekly, side by side.
+                    HStack(alignment: .firstTextBaseline, spacing: 4) {
+                        ForEach(Array(item.percents.enumerated()), id: \.offset) { i, p in
+                            if i > 0 {
+                                // Drawn rather than "|", whose glyph dips below the baseline.
+                                Rectangle().frame(width: 1, height: Self.digitHeight).opacity(0.3)
+                                    .alignmentGuide(.firstTextBaseline) { $0[.bottom] }
                             }
+                            Text(p)
                         }
-                    } else {
-                        Text(item.percents.first ?? "–").font(.system(size: 12, weight: .medium)).monospacedDigit()
                     }
+                    .font(.system(size: 12, weight: .medium)).monospacedDigit()
                     if item.warning {
                         Image(systemName: "exclamationmark.triangle.fill").font(.system(size: 10, weight: .semibold))
                     }
